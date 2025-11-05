@@ -64,6 +64,13 @@ public class RateUtils {
                     oldRate.getBookDateFrom().isAfter(oldRate.getBookDateTo())) {
                 rateRepository.delete(oldRate);
             }
+
+            // ✅ 4️⃣ Adjust and save the new rate correctly
+            newRate.setStayDateFrom(newFrom);
+            newRate.setStayDateTo(newTo);
+            newRate.setBookDateFrom(newRate.getBookDateFrom());
+            newRate.setBookDateTo(null);
+            rateRepository.save(newRate);
         }
     }
 

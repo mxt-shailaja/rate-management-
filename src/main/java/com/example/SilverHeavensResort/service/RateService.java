@@ -22,6 +22,11 @@ public class RateService {
      * Creates a new rate with proper normalization, split, and merge handling.
      */
     public Rates createRate(Rates newRate) {
+        // ✅ Validate stay date range
+        if (newRate.getStayDateFrom().isAfter(newRate.getStayDateTo())) {
+            throw new RuntimeException("Stay Date From must be < Stay Date To");
+        }
+
         // Normalize rate
         rateUtils.normalizeRate(newRate);
 

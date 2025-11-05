@@ -27,60 +27,32 @@ public class PriceService {
     public double calculatePrice(Long bungalowId, LocalDate arrival, LocalDate departure, LocalDate bookingDate) {
 
         if (!arrival.isBefore(departure)) {
-            throw new IllegalArgumentException("Arrival date must be before departure date");
+            throw new IllegalArgumentException("Arrival must be before departure date");
+        }
+        if (bungalowId == null || arrival == null || departure == null || bookingDate == null) {
+            throw new IllegalArgumentException("Parameters cannot be null");
         }
 
-        // Fetch all rates for bungalow ordered by stay date
-        List<Rates> allRates = rateRepo.findByBungalowIdOrderByStayDateFrom(bungalowId);
-
-        // Separate active and closed rates
-        List<Rates> closedRates = allRates.stream()
-                .filter(r -> r.getBookDateTo() != null)
-                .toList();
-
-        List<Rates> activeRates = allRates.stream()
-                .filter(r -> r.getBookDateTo() == null)
-                .toList();
+        if (!arrival.isBefore(departure)) {
+            throw new IllegalArgumentException("Arrival date must be before departure date");
+        }
 
         LocalDate current = arrival;
         double totalPrice = 0.0;
 
-        while (!current.isEqual(departure)) {
-            Rates matchedRate = null;
+        while (current.isBefore(departure)) {
 
-            // Try closed (historical) rates first
-            for (Rates r : closedRates) {
-                if (!current.isBefore(r.getStayDateFrom())
-                        && !current.isAfter(r.getStayDateTo())
-                        && !bookingDate.isBefore(r.getBookDateFrom())
-                        && !bookingDate.isAfter(r.getBookDateTo())) {
-                    matchedRate = r;
-                    break;
-                }
-            }
+            Rates rate = rateRepo.findApplicableRate(bungalowId, current, bookingDate);
 
-            // Try active rates if not found
-            if (matchedRate == null) {
-                for (Rates r : activeRates) {
-                    if (!current.isBefore(r.getStayDateFrom())
-                            && !current.isAfter(r.getStayDateTo())
-                            && !bookingDate.isBefore(r.getBookDateFrom())) {
-                        matchedRate = r;
-                        break;
-                    }
-                }
-            }
-
-            if (matchedRate == null) {
+            if (rate == null) {
                 throw new RuntimeException("No rate found for date: " + current);
             }
 
-            double perNight = matchedRate.getValue() / matchedRate.getNights();
-            totalPrice += perNight;
-
+            totalPrice += rate.getValue(); // ✅ value already normalized per night
             current = current.plusDays(1);
         }
 
         return totalPrice;
     }
+
 }
